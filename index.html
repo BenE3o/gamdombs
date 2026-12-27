@@ -28,11 +28,12 @@ h1{font-size:25px;font-weight:900;margin:0;line-height:1;direction:ltr}h1 b{colo
 .st{color:var(--c);font-weight:800;font-size:14px;display:flex;align-items:center;gap:7px;white-space:nowrap}.st i{width:8px;height:8px;border-radius:50%;background:var(--c)}.live .st i{animation:p 1.4s infinite}
 .when{color:var(--dim);font-size:14px}.pick{font-size:19px;font-weight:800;line-height:1.25;margin:9px 0 12px}.odds{background:#2A1F3F;border-radius:9px;padding:3px 10px;font-weight:600;font-size:15px;flex:none}
 .sc{direction:ltr;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:#110C1B;border-radius:14px;padding:10px 12px}
-.t{overflow-wrap:anywhere;line-height:1.15;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}.t:last-child{flex-direction:row-reverse}.t i{flex:none;width:12px;height:24px;border-radius:4px;border:1px solid #ffffff40}
+.t{overflow-wrap:anywhere;line-height:1.15;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}.t:last-child{flex-direction:row-reverse}.t img{flex:none;width:38px;height:38px;object-fit:contain}.t i{flex:none;width:12px;height:24px;border-radius:4px;border:1px solid #ffffff40}
 .sc strong{font-size:25px;font-weight:900;line-height:1}
 .bar{height:8px;border-radius:4px;background:#2B2040;overflow:hidden;margin:13px 0 8px}.bar i{display:block;height:100%;background:var(--c);transition:width .8s}
 .note{font-size:15px;color:var(--ink)}.ch{color:var(--c);font-weight:800;white-space:nowrap}
 #ev{margin:16px 0 0;padding:0;list-style:none;color:var(--dim);font-size:15px}#ev li{padding:9px 2px;border-bottom:1px solid var(--line)}#ev b{color:var(--ink);font-weight:600}
+.vol{display:flex;align-items:center;gap:14px;background:#ffffff14;border-radius:16px;padding:7px 14px 7px 16px;margin-top:18px}.vol button{flex:none;width:46px;min-height:44px;border-radius:12px;padding:0;display:grid;place-items:center}.vol svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vol input{flex:1;height:44px;accent-color:#B06CFF;margin:0;cursor:pointer}.vol output{width:52px;text-align:left;direction:ltr;font-weight:800}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:18px 0 0}
 button{font:600 16px/1.2 Heebo,"Segoe UI",sans-serif;color:var(--ink);background:#2A1F3F;border:0;border-radius:14px;padding:14px;min-height:50px;cursor:pointer}button:active{background:#3B2B5C}button.on{background:#6D28D9;color:#fff}button:focus-visible{outline:3px solid #CFA6FF;outline-offset:2px}
 #tap{background:#F5C542;color:#251703;font-weight:800;border-radius:14px;padding:13px 16px;margin-top:16px;text-align:center}
@@ -47,11 +48,12 @@ footer{color:var(--dim);font-size:13px;padding:16px 0 calc(26px + env(safe-area-
  <div class="brand"><img id="logo" src="mark.svg" alt=""><h1>Gamdom<b>BS</b></h1><div class="pill" id="combo" role="status">טוען</div></div>
  <div class="sum"><div class="ring"><svg viewBox="0 0 128 128" width="100%" height="100%"><circle class="a" cx="64" cy="64" r="56"/><circle class="b" id="arc" cx="64" cy="64" r="56" stroke-dasharray="351.9" stroke-dashoffset="351.9"/></svg><div><strong id="ch">-</strong><span>סיכוי משוער</span></div></div>
  <div class="facts"><p id="name"></p><p>יחס<strong id="odds">-</strong></p><div class="dots" id="dots"></div></div></div>
+ <div class="vol"><button id="snd" aria-label="השתקה"></button><input id="vol" type="range" min="0" max="100" step="5" aria-label="עוצמת סאונד"><output id="vp"></output></div>
 </div></div>
 <div class="wrap">
  <div id="tap">געו פעם אחת במסך כדי להפעיל את הסאונד</div>
  <div id="legs"></div><ul id="ev"></ul>
- <div class="btns"><button id="snd" class="on">סאונד פועל</button><button id="wake">להשאיר מסך דולק</button><button id="dw">דוגמת ניצחון</button><button id="dl">דוגמת הפסד</button></div>
+ <div class="btns"><button id="wake">להשאיר מסך דולק</button></div>
  <footer><div id="upd">טוען נתונים</div>הסיכוי הוא הערכה גסה ולא תחזית. כלי אישי, לא קשור לגנדום או לווינר. 18+</footer>
 </div>
 <canvas id="show"></canvas>
@@ -67,15 +69,15 @@ function draw(s){
  $('ch').textContent=(s.chance*100).toFixed(s.chance>0&&s.chance<.1?1:0)+'%';$('arc').style.strokeDashoffset=351.9*(1-s.chance);
  const c=CO[s.combo];$('combo').textContent=c[0];$('combo').style.color=c[1];$('combo').style.background=c[2];
  $('dots').innerHTML=s.legs.map(l=>`<i style="background:${l.status==='pending'?'#ffffff33':ST[l.status][1]}"></i>`).join('');
- $('legs').innerHTML=s.legs.map(l=>{const t=ST[l.status],live=l.status==='good'||l.status==='bad',g=l.g,col=x=>/^[0-9a-f]{6}$/i.test(x||'')?'#'+x:'#6D28D9',time=l.status==='pending'?'מתחיל ב-'+l.start:l.when;
-  return `<section class="leg ${live?'live':''}" style="--c:${t[1]};--b:${t[2]}"><div class="r"><span class="st"><i></i>${t[0]}</span><span class="when">${esc(time)}</span></div><div class="r"><div class="pick">${esc(l.pick)}</div><span class="odds">${l.odds.toFixed(2)}</span></div>${g?`<div class="sc"><span class="t"><i style="background:${col(g.homeColor)}"></i>${esc(g.showHome||g.home)}</span><strong>${g.state==='pre'?'-':g.hs+' : '+g.as}</strong><span class="t"><i style="background:${col(g.awayColor)}"></i>${esc(g.showAway||g.away)}</span></div>`:''}${live?`<div class="bar"><i style="width:${l.bar*100}%"></i></div>`:''}${l.note?`<div class="r" style="margin-top:${live?0:10}px"><span class="note">${esc(l.note)}</span>${live?`<span class="ch">${Math.round(l.chance*100)}%</span>`:''}</div>`:''}</section>`}).join('');
+ $('legs').innerHTML=s.legs.map(l=>{const t=ST[l.status],live=l.status==='good'||l.status==='bad',g=l.g,col=x=>/^[0-9a-f]{6}$/i.test(x||'')?'#'+x:'#6D28D9',pic=(u,c)=>/^https:\/\/(a\.espncdn\.com|imagecache\.365scores\.com)\//.test(u||'')?`<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createElement('i'))">`:`<i style="background:${col(c)}"></i>`,time=l.status==='pending'?'מתחיל ב-'+l.start:l.when;
+  return `<section class="leg ${live?'live':''}" style="--c:${t[1]};--b:${t[2]}"><div class="r"><span class="st"><i></i>${t[0]}</span><span class="when">${esc(time)}</span></div><div class="r"><div class="pick">${esc(l.pick)}</div><span class="odds">${l.odds.toFixed(2)}</span></div>${g?`<div class="sc"><span class="t">${pic(g.homeLogo,g.homeColor)}${esc(g.showHome||g.home)}</span><strong>${g.state==='pre'?'-':g.hs+' : '+g.as}</strong><span class="t">${pic(g.awayLogo,g.awayColor)}${esc(g.showAway||g.away)}</span></div>`:''}${live?`<div class="bar"><i style="width:${l.bar*100}%"></i></div>`:''}${l.note?`<div class="r" style="margin-top:${live?0:10}px"><span class="note">${esc(l.note)}</span>${live?`<span class="ch">${Math.round(l.chance*100)}%</span>`:''}</div>`:''}</section>`}).join('');
  $('ev').innerHTML=events.slice(-6).reverse().map(e=>`<li>${esc(e.t)} · <b>${esc(e.x)}</b></li>`).join('');
 }
-/* the combo is stored locked; the key is the part of the link after "#", which browsers never send to the server */
+/* open link: bet.json. Optional locked mode (publish.js --lock): bet.enc, opened by the key after "#" in the link */
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 function locked(t){$('combo').textContent='נעול';$('combo').style.background='#ffffff26';$('tap').style.display='none';$('upd').textContent='';$('legs').innerHTML=`<section class="leg"><div class="pick">הדף נעול</div><div class="note">${t}</div></section>`;return null}
 const dress=o=>{if(o.logo){$('logo').src='data:image/svg+xml,'+encodeURIComponent(o.logo);window.LOGO=o.mark}return o};
-async function loadBet(){if(window.BET)return dress(window.BET);const k=location.hash.slice(1)||mem.get('key');if(!k)return locked('צריך את הקישור המלא, כולל מה שאחרי הסולמית #.');
+async function loadBet(){if(window.BET)return dress(window.BET);const open=await fetch('bet.json',{cache:'no-store'});if(open.ok)return open.json();if(open.status!==404)throw 0;const k=location.hash.slice(1)||mem.get('key');if(!k)return locked('צריך את הקישור המלא, כולל מה שאחרי הסולמית #.');
  const r=await fetch('bet.enc',{cache:'no-store'});if(!r.ok)throw 0;const d=b64((await r.text()).trim());
  try{const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']),o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12))));mem.set('key',k);return dress(o)}catch(e){return locked('המפתח בקישור לא נכון. בקשו את הקישור שוב.')}}
 addEventListener('hashchange',()=>location.reload());
@@ -87,8 +89,10 @@ async function poll(){if(busy)return;busy=true;try{
   if((s.combo==='won'||s.combo==='lost')&&seen===s.combo&&!mem.get('shown:'+bet.id)){mem.set('shown:'+bet.id,1);const b=s.legs.find(l=>l.status==='lost');play(s.combo,b?b.pick:'יחס '+bet.odds)}seen=s.combo;
  }catch(e){$('upd').className='warn';$('upd').textContent=lastOk?'אין חיבור לנתונים מאז '+new Date(lastOk).toLocaleTimeString('he-IL')+', מנסה שוב':'אין חיבור לנתונים, מנסה שוב'}busy=false}
 const tapped=async()=>{if(await Sound.unlock()){$('tap').hidden=true;$('tap').style.display='none';removeEventListener('pointerup',tapped)}};addEventListener('pointerup',tapped);
-$('snd').onclick=()=>{Sound.on=!Sound.on;if(!Sound.on)Sound.stop();$('snd').textContent=Sound.on?'סאונד פועל':'סאונד כבוי';$('snd').classList.toggle('on',Sound.on)};
-const demo=k=>async()=>{await Sound.unlock();play(k,'דוגמה')};$('dw').onclick=demo('won');$('dl').onclick=demo('lost');
+const spk='<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/>';function vol(save){const v=Sound.vol,m=!Sound.on||!v;$('vol').value=v*100;$('vp').textContent=m?'0%':Math.round(v*100)+'%';$('snd').innerHTML=`<svg viewBox="0 0 24 24">${spk}${m?'<path d="M16 9.5l5 5m0-5l-5 5"/>':'<path d="M15.5 9a4 4 0 0 1 0 6"/>'+(v>.5?'<path d="M18.3 6.5a8 8 0 0 1 0 11"/>':'')}</svg>`;$('snd').classList.toggle('on',!m);$('snd').setAttribute('aria-pressed',m);if(save)mem.set('vol',{v,on:Sound.on})}
+{const s=mem.get('vol');if(s){Sound.vol=clamp(+s.v||0,0,1);Sound.on=s.on!==false}vol()}
+$('snd').onclick=()=>{Sound.on=!(Sound.on&&Sound.vol);if(Sound.on&&!Sound.vol)Sound.set(.6);if(!Sound.on)Sound.stop();vol(1)};
+$('vol').oninput=e=>{Sound.set(e.target.value/100);Sound.on=Sound.vol>0;if(!Sound.on)Sound.stop();vol(1)};
 let lock=null,want=false;async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){want=false}$('wake').classList.toggle('on',want);$('wake').textContent=want?'המסך נשאר דולק':'להשאיר מסך דולק'}
 if('wakeLock'in navigator)$('wake').onclick=()=>{want=!want;if(want)wake();else{lock?.release();lock=null;$('wake').classList.remove('on');$('wake').textContent='להשאיר מסך דולק'}};else $('wake').hidden=true;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();if(want)wake()}});
