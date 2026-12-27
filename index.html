@@ -22,6 +22,10 @@ h1{font-size:25px;font-weight:900;margin:0;line-height:1;direction:ltr}h1 b{colo
 .ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ring strong{font-size:31px;font-weight:900;line-height:1}.ring span{font-size:13px;color:#DCC9F7}
 .facts{display:grid;gap:9px}.facts p{margin:0;color:#DCC9F7;font-size:15px}.facts strong{color:#fff;font-size:23px;font-weight:800;margin-inline-start:6px}
 .dots{display:flex;gap:7px}.dots i{width:34px;height:9px;border-radius:5px}
+#views{display:flex;gap:5px;background:var(--card);border-radius:15px;padding:5px;margin-top:16px}#views button{flex:1;min-height:44px;padding:8px;background:none;color:var(--dim);border-radius:11px}#views button[aria-pressed=true]{background:#6D28D9;color:#fff}
+.v-list{gap:8px!important}.v-list .leg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 13px;border-radius:15px}.v-list .duo{display:grid;gap:3px}.v-list .duo img{width:27px;height:27px;object-fit:contain;display:block}.v-list .duo i{display:block;width:12px;height:24px;border-radius:4px;margin:auto}
+.v-list .pick{font-size:16px;margin:0}.v-list small{display:block;color:var(--dim);font-size:13px;line-height:1.35;margin-top:2px}.v-list .end{text-align:left}.v-list .end strong{direction:ltr;display:block;font-size:19px;font-weight:900;white-space:nowrap}.v-list .end span{color:var(--c);font-weight:800;font-size:14px;white-space:nowrap}
+.v-big .leg{padding:18px 16px;text-align:center}.v-big .sc{background:none;padding:10px 0 4px;gap:6px}.v-big .t,.v-big .t:last-child{flex-direction:column;gap:5px;font-size:16px}.v-big .t img{width:74px;height:74px}.v-big .sc strong{font-size:clamp(38px,12.5vw,60px);white-space:nowrap}.v-big .pick{font-size:21px;margin:6px 0 2px}.v-big .bar{height:11px;border-radius:6px}.v-big .note{font-size:16px}.v-big .huge{color:var(--c);font-size:27px;font-weight:900}
 #legs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:16px}
 .leg{background:var(--card);border-radius:20px;padding:16px;border:1.5px solid var(--b,var(--line))}
 .r{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -51,7 +55,8 @@ footer{color:var(--dim);font-size:13px;padding:16px 0 calc(26px + env(safe-area-
  <div class="vol"><button id="snd" aria-label="השתקה"></button><input id="vol" type="range" min="0" max="100" step="5" aria-label="עוצמת סאונד"><output id="vp"></output></div>
 </div></div>
 <div class="wrap">
- <div id="tap">געו פעם אחת במסך כדי להפעיל את הסאונד</div>
+ <div id="tap">רוצים סאונד? געו פעם אחת במסך (המעקב עובד גם בלי)</div>
+ <div id="views" role="group" aria-label="איך המשחקים נראים"><button data-v="cards">כרטיסים</button><button data-v="list">רשימה</button><button data-v="big">ענק</button></div>
  <div id="legs"></div><ul id="ev"></ul>
  <div class="btns"><button id="wake">להשאיר מסך דולק</button></div>
  <footer><div id="upd">טוען נתונים</div>הסיכוי הוא הערכה גסה ולא תחזית. כלי אישי, לא קשור לגנדום או לווינר. 18+</footer>
@@ -60,16 +65,20 @@ footer{color:var(--dim);font-size:13px;padding:16px 0 calc(26px + env(safe-area-
 <script src="core.js"></script><script src="show.js"></script>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ST={pending:['ממתין','#A498BA','#2B2040'],good:['בדרך הנכונה','#2BE38A','#1D4B39'],bad:['בסכנה','#FFB020','#574018'],won:['נכנס','#2BE38A','#2BE38A'],lost:['נפל','#FF5A66','#FF5A66'],void:['בוטל','#B9B0C9','#4A4258']},
+const ST={pending:['ממתין','#A498BA','#2B2040'],good:['בדרך הנכונה','#2BE38A','#1D4B39'],even:['צמוד','#CFA6FF','#4B3A78'],bad:['בסכנה','#FFB020','#574018'],won:['נכנס','#2BE38A','#2BE38A'],lost:['נפל','#FF5A66','#FF5A66'],void:['בוטל','#B9B0C9','#4A4258']},
 CO={pending:['עוד לא התחיל','#fff','#ffffff26'],live:['פעיל','#1E0A3C','#CFA6FF'],won:['ניצחנו!','#04140C','#2BE38A'],lost:['נפלנו','#fff','#E0313F'],void:['בוטל','#fff','#ffffff26']},WORD={good:'עברה לצד הנכון',bad:'נכנסה לסכנה',won:'נכנסה!',lost:'נפלה',void:'בוטלה'};
 const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let bet,prev=null,seen=null,events=[],lastOk=0,busy=false;
-function draw(s){
+let view='cards',cur=null;
+function draw(s){cur=s;
  $('name').textContent=bet.name+', '+bet.date;$('odds').textContent=bet.odds.toFixed(2);const over=['won','lost','void'].includes(s.combo);
  $('ch').textContent=(s.chance*100).toFixed(s.chance>0&&s.chance<.1?1:0)+'%';$('arc').style.strokeDashoffset=351.9*(1-s.chance);
  const c=CO[s.combo];$('combo').textContent=c[0];$('combo').style.color=c[1];$('combo').style.background=c[2];
  $('dots').innerHTML=s.legs.map(l=>`<i style="background:${l.status==='pending'?'#ffffff33':ST[l.status][1]}"></i>`).join('');
- $('legs').innerHTML=s.legs.map(l=>{const t=ST[l.status],live=l.status==='good'||l.status==='bad',g=l.g,col=x=>/^[0-9a-f]{6}$/i.test(x||'')?'#'+x:'#6D28D9',pic=(u,c)=>/^https:\/\/(a\.espncdn\.com|imagecache\.365scores\.com)\//.test(u||'')?`<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createElement('i'))">`:`<i style="background:${col(c)}"></i>`,time=l.status==='pending'?'מתחיל ב-'+l.start:l.when;
+ $('legs').innerHTML=s.legs.map(l=>{const t=ST[l.status],live=['good','even','bad'].includes(l.status),g=l.g,col=x=>/^[0-9a-f]{6}$/i.test(x||'')?'#'+x:'#6D28D9',pic=(u,c)=>/^https:\/\/(a\.espncdn\.com|imagecache\.365scores\.com)\//.test(u||'')?`<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createElement('i'))">`:`<i style="background:${col(c)}"></i>`,time=l.status==='pending'?'מתחיל ב-'+l.start:l.when;
+  const open=`<section class="leg ${live?'live':''}" style="--c:${t[1]};--b:${t[2]}">`,score=g&&g.state!=='pre'?g.hs+' : '+g.as:'-';
+  if(view==='list')return open+`<div class="duo">${g?pic(g.homeLogo,g.homeColor)+pic(g.awayLogo,g.awayColor):''}</div><div><div class="pick">${esc(l.pick)}</div><small>${esc(time)}${l.note?' · '+esc(l.note):''}</small></div><div class="end"><strong>${score==='-'?l.odds.toFixed(2):score}</strong><span>${live?Math.round(l.chance*100)+'%':t[0]}</span></div></section>`;
+  if(view==='big')return open+`<div class="r"><span class="st"><i></i>${t[0]}</span><span class="when">${esc(time)}</span></div>${g?`<div class="sc"><span class="t">${pic(g.homeLogo,g.homeColor)}${esc(g.showHome||g.home)}</span><strong>${score}</strong><span class="t">${pic(g.awayLogo,g.awayColor)}${esc(g.showAway||g.away)}</span></div>`:''}<div class="pick">${esc(l.pick)}</div>${live?`<div class="bar"><i style="width:${l.bar*100}%"></i></div><div class="huge">${Math.round(l.chance*100)}%</div>`:''}<div class="note">${esc(l.note||'יחס '+l.odds.toFixed(2))}</div></section>`;
   return `<section class="leg ${live?'live':''}" style="--c:${t[1]};--b:${t[2]}"><div class="r"><span class="st"><i></i>${t[0]}</span><span class="when">${esc(time)}</span></div><div class="r"><div class="pick">${esc(l.pick)}</div><span class="odds">${l.odds.toFixed(2)}</span></div>${g?`<div class="sc"><span class="t">${pic(g.homeLogo,g.homeColor)}${esc(g.showHome||g.home)}</span><strong>${g.state==='pre'?'-':g.hs+' : '+g.as}</strong><span class="t">${pic(g.awayLogo,g.awayColor)}${esc(g.showAway||g.away)}</span></div>`:''}${live?`<div class="bar"><i style="width:${l.bar*100}%"></i></div>`:''}${l.note?`<div class="r" style="margin-top:${live?0:10}px"><span class="note">${esc(l.note)}</span>${live?`<span class="ch">${Math.round(l.chance*100)}%</span>`:''}</div>`:''}</section>`}).join('');
  $('ev').innerHTML=events.slice(-6).reverse().map(e=>`<li>${esc(e.t)} · <b>${esc(e.x)}</b></li>`).join('');
 }
@@ -88,6 +97,8 @@ async function poll(){if(busy)return;busy=true;try{
   draw(s);lastOk=Date.now();$('upd').className='';$('upd').textContent='עודכן '+new Date().toLocaleTimeString('he-IL');
   if((s.combo==='won'||s.combo==='lost')&&seen===s.combo&&!mem.get('shown:'+bet.id)){mem.set('shown:'+bet.id,1);const b=s.legs.find(l=>l.status==='lost');play(s.combo,b?b.pick:'יחס '+bet.odds)}seen=s.combo;
  }catch(e){$('upd').className='warn';$('upd').textContent=lastOk?'אין חיבור לנתונים מאז '+new Date(lastOk).toLocaleTimeString('he-IL')+', מנסה שוב':'אין חיבור לנתונים, מנסה שוב'}busy=false}
+function setView(v,save){view=['cards','list','big'].includes(v)?v:'cards';$('legs').className='v-'+view;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));if(save)mem.set('view',view);if(cur)draw(cur)}
+setView(mem.get('view'));$('views').onclick=e=>{const v=e.target.dataset?.v;if(v)setView(v,1)};
 const tapped=async()=>{if(await Sound.unlock()){$('tap').hidden=true;$('tap').style.display='none';removeEventListener('pointerup',tapped)}};addEventListener('pointerup',tapped);
 const spk='<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/>';function vol(save){const v=Sound.vol,m=!Sound.on||!v;$('vol').value=v*100;$('vp').textContent=m?'0%':Math.round(v*100)+'%';$('snd').innerHTML=`<svg viewBox="0 0 24 24">${spk}${m?'<path d="M16 9.5l5 5m0-5l-5 5"/>':'<path d="M15.5 9a4 4 0 0 1 0 6"/>'+(v>.5?'<path d="M18.3 6.5a8 8 0 0 1 0 11"/>':'')}</svg>`;$('snd').classList.toggle('on',!m);$('snd').setAttribute('aria-pressed',m);if(save)mem.set('vol',{v,on:Sound.on})}
 {const s=mem.get('vol');if(s){Sound.vol=clamp(+s.v||0,0,1);Sound.on=s.on!==false}vol()}

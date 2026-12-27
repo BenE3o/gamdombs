@@ -6,6 +6,7 @@ function inv(p){let a=-6,b=6;for(let i=0;i<50;i++){const c=(a+b)/2;phi(c)<p?a=c:
 function elapsed(g){if(g.state!=='in')return 0;if(g.el!=null)return g.el;const m=(g.clock||'0').match(/(?:(\d+):)?([\d.]+)/),left=m?(+(m[1]||0))+(+m[2])/60:0,q=g.full/4,p=g.period;return!p?0:p<=4?p*q-left:g.full+(p-4)*5-left}
 function when(g){if(g.state==='pre')return'עוד לא התחיל';if(g.state==='post')return'נגמר';if(g.name==='STATUS_HALFTIME')return'מחצית';if(g.sport==='soccer')return'דקה '+Math.floor(g.el);if(!g.period)return g.label||'משחקים עכשיו';if(!g.clock)return g.period<=4?'סוף רבע '+g.period:'הארכה';return(g.period<=4?'רבע '+g.period:'הארכה '+(g.period-4))+' · נשארו '+g.clock}
 function goals(lh,la,ok){const f=l=>{const o=[Math.exp(-l)];for(let k=1;k<11;k++)o.push(o[k-1]*l/k);return o},H=f(lh),A=f(la);let s=0;for(let i=0;i<11;i++)for(let j=0;j<11;j++)if(ok(i,j))s+=H[i]*A[j];return s}
+const mood=p=>p>=.6?'good':p<.4?'bad':'even';
 function judge(leg,g,pl){
   const p0=clamp(.875/(leg.odds||1.75),.02,.97);
   if(!g)return{status:'pending',note:'המשחק לא נמצא',when:'',bar:0,chance:p0};
@@ -15,7 +16,7 @@ function judge(leg,g,pl){
   const T=leg.type,L=leg.line||0,done=g.done,soccer=g.sport==='soccer',full=g.full,el=elapsed(g),h=g.hs,a=g.as,left=el<full?Math.max(0,full-el)/full:soccer?0:5/full,over=T.endsWith('_over'),side=leg.team==='home'||leg.team===g.home?1:-1,isP=T.startsWith('player_');
   let unit=soccer?'שערים':'נקודות',n='',s=null,bar=0,ch=.5,v=0;
   if(isP){const[x,played]=pl||[null,false];
-    if(x===null||!played)return done?{...r,status:'void',note:'לא שיחק, לבדוק בווינר',bar:0,chance:1}:{...r,status:p0>=.5?'good':'bad',note:'עוד לא נכנס למשחק',bar:0,chance:p0};
+    if(x===null||!played)return done?{...r,status:'void',note:'לא שיחק, לבדוק בווינר',bar:0,chance:1}:{...r,status:mood(p0),note:'עוד לא נכנס למשחק',bar:0,chance:p0};
     v=x;unit={points:'נקודות',rebounds:'ריבאונדים',assists:'אסיסטים',threes:'שלשות'}[leg.stat||'points']}
   else if(T.startsWith('team_total_'))v=side===1?h:a;else if(T.startsWith('total_'))v=h+a;
   if(T.endsWith('_under')||over){
@@ -40,10 +41,10 @@ function judge(leg,g,pl){
     else if(soccer){let w=.5;const q=2.7;if((['spread','winner'].includes(T)&&!draw)||(T==='double'&&leg.teams.length===2&&leg.teams.includes('draw'))){const up=T!=='double'?side===1:leg.teams.includes('home');let lo=.03,hi=.97;for(let i=0;i<40;i++){w=(lo+hi)/2;(goals(q*w,q*(1-w),ok)<p0)===up?lo=w:hi=w}}ch=goals(q*w*left,q*(1-w)*left,(i,j)=>ok(h+i,a+j))}
     else{const sd=13.4,base=T==='spread'?m+L*(1-left):m;ch=phi((base+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}
   }
-  if(!s){ch=clamp(ch,.01,.99);s=ch>=.5?'good':'bad'}else ch={won:1,void:1,lost:0}[s];
+  if(!s){ch=clamp(ch,.01,.99);s=mood(ch)}else ch={won:1,void:1,lost:0}[s];
   return{...r,status:s,note:n,bar:clamp(bar,0,1),chance:ch};
 }
-function combine(st){if(st.includes('lost'))return'lost';if(st.every(s=>s==='won'||s==='void'))return st.every(s=>s==='void')?'void':'won';return st.some(s=>['good','bad','won'].includes(s))?'live':'pending'}
+function combine(st){if(st.includes('lost'))return'lost';if(st.every(s=>s==='won'||s==='void'))return st.every(s=>s==='void')?'void':'won';return st.some(s=>['good','even','bad','won'].includes(s))?'live':'pending'}
 const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()};
 async function espnGames(dates){const o={};for(const d of dates)for(const e of(await get(ESPN+`scoreboard?dates=${d}&limit=50`)).events){const c=e.competitions[0],s=e.status,t={};c.competitors.forEach(x=>t[x.homeAway]=x);o[e.id]={home:t.home.team.abbreviation,away:t.away.team.abbreviation,homeColor:t.home.team.color,awayColor:t.away.team.color,homeLogo:t.home.team.logo,awayLogo:t.away.team.logo,hs:+(t.home.score||0),as:+(t.away.score||0),state:s.type.state,done:!!s.type.completed,name:s.type.name,period:s.period||0,clock:s.displayClock||'',sport:'basketball',full:48}}return o}
 async function espnPlayer(ev,name,stat){const col={points:'PTS',rebounds:'REB',assists:'AST',threes:'3PT'}[stat];for(const t of(await get(ESPN+'summary?event='+ev)).boxscore?.players||[])for(const g of t.statistics||[]){const i=g.names.indexOf(col),m=g.names.indexOf('MIN');for(const a of g.athletes)if(a.athlete.displayName===name){const s=a.stats||[];return a.didNotPlay||!s.length||['','0','--','0:00'].includes(s[m])?[0,false]:[parseInt(s[i]),true]}}return[null,false]}
