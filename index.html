@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0E0A16"><meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="GamdomBS">
 <title>GamdomBS</title>
-<link rel="icon" href="mark.svg"><link rel="apple-touch-icon" href="mark.png">
+<link rel="icon" href="mark.svg?v=5690a00d"><link rel="apple-touch-icon" href="mark.png?v=68729500">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800;900&display=swap">
 <style>
 :root{--bg:#0E0A16;--card:#191226;--line:#2B2040;--ink:#F6F1FF;--dim:#A498BA;--p:#B06CFF;--deep:#3B1A78}
@@ -49,7 +49,7 @@ footer{color:var(--dim);font-size:13px;padding:16px 0 calc(26px + env(safe-area-
 </head>
 <body>
 <div class="hero"><div class="wrap">
- <div class="brand"><img id="logo" src="mark.svg" alt=""><h1>Gamdom<b>BS</b></h1><div class="pill" id="combo" role="status">טוען</div></div>
+ <div class="brand"><img id="logo" src="mark.svg?v=5690a00d" alt=""><h1>Gamdom<b>BS</b></h1><div class="pill" id="combo" role="status">טוען</div></div>
  <div class="sum"><div class="ring"><svg viewBox="0 0 128 128" width="100%" height="100%"><circle class="a" cx="64" cy="64" r="56"/><circle class="b" id="arc" cx="64" cy="64" r="56" stroke-dasharray="351.9" stroke-dashoffset="351.9"/></svg><div><strong id="ch">-</strong><span>סיכוי משוער</span></div></div>
  <div class="facts"><p id="name"></p><p>יחס<strong id="odds">-</strong></p><div class="dots" id="dots"></div></div></div>
  <div class="vol"><button id="snd" aria-label="השתקה"></button><input id="vol" type="range" min="0" max="100" step="5" aria-label="עוצמת סאונד"><output id="vp"></output></div>
@@ -62,7 +62,7 @@ footer{color:var(--dim);font-size:13px;padding:16px 0 calc(26px + env(safe-area-
  <footer><div id="upd">טוען נתונים</div>הסיכוי הוא הערכה גסה ולא תחזית. כלי אישי, לא קשור לגנדום או לווינר. 18+</footer>
 </div>
 <canvas id="show"></canvas>
-<script src="core.js"></script><script src="show.js"></script>
+<script src="core.js?v=bf8f6476"></script><script src="show.js?v=39e3c31a"></script>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ST={pending:['ממתין','#A498BA','#2B2040'],good:['בדרך הנכונה','#2BE38A','#1D4B39'],even:['צמוד','#CFA6FF','#4B3A78'],bad:['בסכנה','#FFB020','#574018'],won:['נכנס','#2BE38A','#2BE38A'],lost:['נפל','#FF5A66','#FF5A66'],void:['בוטל','#B9B0C9','#4A4258']},
