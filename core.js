@@ -39,7 +39,7 @@ function judge(leg,g,pl){
     else{n=m>0?'יתרון '+m:m===0?'שוויון':'פיגור '+-m;if(T==='spread'&&d<0)n+=' · חסר '+Math.ceil(-d)}
     if(done)s=T==='spread'&&d===0?'void':ok(h,a)?'won':'lost';else if(T==='btts'&&h&&a)s=leg.yes!==false?'won':'lost';
     else if(soccer){let w=.5;const q=2.7;if((['spread','winner'].includes(T)&&!draw)||(T==='double'&&leg.teams.length===2&&leg.teams.includes('draw'))){const up=T!=='double'?side===1:leg.teams.includes('home');let lo=.03,hi=.97;for(let i=0;i<40;i++){w=(lo+hi)/2;(goals(q*w,q*(1-w),ok)<p0)===up?lo=w:hi=w}}ch=goals(q*w*left,q*(1-w)*left,(i,j)=>ok(h+i,a+j))}
-    else{const sd=13.4,base=T==='spread'?m+L*(1-left):m;ch=phi((base+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}
+    else{const sd=15.5,base=T==='spread'?m+L*(1-left):m;ch=phi((base+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}
   }
   if(!s){ch=clamp(ch,.01,.99);s=mood(ch)}else ch={won:1,void:1,lost:0}[s];
   return{...r,status:s,note:n,bar:clamp(bar,0,1),chance:ch};
