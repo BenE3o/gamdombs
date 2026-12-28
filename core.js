@@ -6,6 +6,9 @@ function inv(p){let a=-6,b=6;for(let i=0;i<50;i++){const c=(a+b)/2;phi(c)<p?a=c:
 function elapsed(g){if(g.state!=='in')return 0;if(g.el!=null)return g.el;const m=(g.clock||'0').match(/(?:(\d+):)?([\d.]+)/),left=m?(+(m[1]||0))+(+m[2])/60:0,q=g.full/4,p=g.period;return!p?0:p<=4?p*q-left:g.full+(p-4)*5-left}
 function when(g){if(g.state==='pre')return'עוד לא התחיל';if(g.state==='post')return'נגמר';if(g.name==='STATUS_HALFTIME')return'מחצית';if(g.sport==='soccer')return'דקה '+Math.floor(g.el);if(!g.period)return g.label||'משחקים עכשיו';if(!g.clock)return g.period<=4?'סוף רבע '+g.period:'הארכה';return(g.period<=4?'רבע '+g.period:'הארכה '+(g.period-4))+' · נשארו '+g.clock}
 function goals(lh,la,ok){const f=l=>{const o=[Math.exp(-l)];for(let k=1;k<11;k++)o.push(o[k-1]*l/k);return o},H=f(lh),A=f(la);let s=0;for(let i=0;i<11;i++)for(let j=0;j<11;j++)if(ok(i,j))s+=H[i]*A[j];return s}
+/* live basketball chances, the same as margin_now and under_now in tracker.py */
+function marginNow(m,exp,left,mins){return[m+exp*left-(.09*Math.min(1,mins)+.38*left)*(m-exp*(1-left)),Math.max(.05,Math.sqrt(196*left+4*Math.min(1,mins/.5)))]}
+function underNow(v,K,rate,lead,left,mins,sd,shift,part=1){let[mu,s]=marginNow(lead,0,left,mins);const tie=clamp(1.4*(phi((mu+.5)/s)-phi((mu-.5)/s)),0,.5),late=clamp((6-mins)/4,0,1)*Math.min(1,mins/.5),gap=K-v-(rate-.86*part)*left-2.5*part*late/(1+Math.exp((Math.abs(lead)-10.4)/1.5))+shift*sd*left;s=Math.max(.05,Math.sqrt(sd*sd*left+5.3*part*late));return(1-tie)*phi(gap/s)+tie*phi((gap-22*part)/Math.hypot(s,7*part))}
 const mood=p=>p>=.6?'good':p<.4?'bad':'even';
 function judge(leg,g,pl){
   const p0=clamp(.875/(leg.odds||1.75),.02,.97);
@@ -13,7 +16,7 @@ function judge(leg,g,pl){
   const r={when:when(g)};
   if(['STATUS_POSTPONED','STATUS_CANCELED','STATUS_CANCELLED'].includes(g.name))return{status:'void',note:'המשחק נדחה או בוטל, לבדוק בווינר',when:'בוטל',bar:0,chance:1};
   if(g.state==='pre')return{...r,status:'pending',note:'',bar:0,chance:p0};
-  const T=leg.type,L=leg.line||0,done=g.done,soccer=g.sport==='soccer',full=g.full,el=elapsed(g),h=g.hs,a=g.as,left=el<full?Math.max(0,full-el)/full:soccer?0:5/full,over=T.endsWith('_over'),side=leg.team==='home'||leg.team===g.home?1:-1,isP=T.startsWith('player_');
+  const T=leg.type,L=leg.line||0,done=g.done,soccer=g.sport==='soccer',full=g.full,el=elapsed(g),h=g.hs,a=g.as,rest=full+5*Math.max(0,g.period-4)-el,left=soccer||el<full?Math.max(0,full-el)/full:(rest>0?rest:h===a?5:0)/full,over=T.endsWith('_over'),side=leg.team==='home'||leg.team===g.home?1:-1,isP=T.startsWith('player_');
   let unit=soccer?'שערים':'נקודות',n='',s=null,bar=0,ch=.5,v=0;
   if(isP){const[x,played]=pl||[null,false];
     if(x===null||!played)return done?{...r,status:'void',note:'לא שיחק, לבדוק בווינר',bar:0,chance:1}:{...r,status:mood(p0),note:'עוד לא נכנס למשחק',bar:0,chance:p0};
@@ -27,7 +30,7 @@ function judge(leg,g,pl){
     else n=`${v} ${unit}, מותר עוד ${exact?Math.ceil(L-v)-1:Math.floor(L-v)}`;
     if(!s){if(!soccer&&el>=full/16)n+=' · הקצב: '+Math.round(v/el*Math.max(full,el));
       if(soccer){const win=over?x=>x>L:x=>x<=L;let lo=.05,hi=8;for(let i=0;i<40;i++){const c=(lo+hi)/2;(goals(c,0,x=>win(x))<p0)===over?lo=c:hi=c}ch=goals((lo+hi)/2*left,0,x=>win(v+x))}
-      else{const sd=isP?((leg.stat||'points')==='points'?8:3):T.startsWith('team_t')?12.5:18.2,K=exact&&!over?L-.5:L,gap=over?v+K*left-K:K-v-K*left;ch=phi((gap+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}}
+      else{const K=exact&&!over?L-.5:L;if(isP){const sd=(leg.stat||'points')==='points'?8:3,gap=over?v+K*left-K:K-v-K*left;ch=phi((gap+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}else{const one=T.startsWith('team_'),u=underNow(v,K,L,h-a,left,left*full,one?12.5:17.1,inv(over?1-p0:p0),one?.5:1);ch=over?1-u:u}}}
   }else{
     const m=(h-a)*side,draw=leg.team==='draw',d=m+L;let ok;
     if(T==='spread'){ok=(x,y)=>(x-y)*side+L>0;bar=L<0?clamp(m/Math.abs(L),0,1):+(d>0)}
@@ -39,7 +42,7 @@ function judge(leg,g,pl){
     else{n=m>0?'יתרון '+m:m===0?'שוויון':'פיגור '+-m;if(T==='spread'&&d<0)n+=' · חסר '+Math.ceil(-d)}
     if(done)s=T==='spread'&&d===0?'void':ok(h,a)?'won':'lost';else if(T==='btts'&&h&&a)s=leg.yes!==false?'won':'lost';
     else if(soccer){let w=.5;const q=2.7;if((['spread','winner'].includes(T)&&!draw)||(T==='double'&&leg.teams.length===2&&leg.teams.includes('draw'))){const up=T!=='double'?side===1:leg.teams.includes('home');let lo=.03,hi=.97;for(let i=0;i<40;i++){w=(lo+hi)/2;(goals(q*w,q*(1-w),ok)<p0)===up?lo=w:hi=w}}ch=goals(q*w*left,q*(1-w)*left,(i,j)=>ok(h+i,a+j))}
-    else{const sd=15.5,base=T==='spread'?m+L*(1-left):m;ch=phi((base+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}
+    else{const line=T==='spread'?L:0,[mu,sd]=marginNow(m,14.1*inv(p0)-line,left,left*full);ch=phi((mu+line)/sd)}
   }
   if(!s){ch=clamp(ch,.01,.99);s=mood(ch)}else ch={won:1,void:1,lost:0}[s];
   return{...r,status:s,note:n,bar:clamp(bar,0,1),chance:ch};

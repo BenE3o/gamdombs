@@ -63,7 +63,7 @@ footer{color:var(--dim);font-size:13px;padding:16px 0 calc(26px + env(safe-area-
  <footer><div id="upd">טוען נתונים</div>הסיכוי הוא הערכה גסה ולא תחזית. כלי אישי, לא קשור לגנדום או לווינר. 18+</footer>
 </div>
 <canvas id="show"></canvas>
-<script src="core.js?v=ecbb97ac"></script><script src="show.js?v=39e3c31a"></script>
+<script src="core.js?v=aa5f8921"></script><script src="show.js?v=39e3c31a"></script>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ST={pending:['ממתין','#A498BA','#2B2040'],good:['בדרך הנכונה','#2BE38A','#1D4B39'],even:['צמוד','#CFA6FF','#4B3A78'],bad:['בסכנה','#FFB020','#574018'],won:['נכנס','#2BE38A','#2BE38A'],lost:['נפל','#FF5A66','#FF5A66'],void:['בוטל','#B9B0C9','#4A4258']},
@@ -102,7 +102,7 @@ addEventListener('hashchange',()=>location.reload());
 async function poll(){if(busy)return;busy=true;try{
   if(!bet)bet=await loadBet();if(!bet)return void(busy=false);const s=await check(bet),key='ev:'+bet.id;if(!prev)events=mem.get(key)||[];
   const p=prev||mem.get('st:'+bet.id)||[],t=new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
-  s.legs.forEach((l,i)=>{if(WORD[l.status]&&p[i]!==l.status)events.push({t,x:l.pick+' · '+WORD[l.status]})});prev=s.legs.map(l=>l.status);mem.set('st:'+bet.id,prev);mem.set(key,events.slice(-20));
+  s.legs.forEach((l,i)=>{if(WORD[l.status]&&p[i]!==l.status&&events.findLast?.(e=>e.x.startsWith(l.pick+' · '))?.x!==l.pick+' · '+WORD[l.status])events.push({t,x:l.pick+' · '+WORD[l.status]})});prev=s.legs.map(l=>l.status);mem.set('st:'+bet.id,prev);mem.set(key,events.slice(-20));
   track(s);draw(s);lastOk=Date.now();$('upd').className='';$('upd').textContent='עודכן '+new Date().toLocaleTimeString('he-IL');
   if((s.combo==='won'||s.combo==='lost')&&seen===s.combo&&!mem.get('shown:'+bet.id)){mem.set('shown:'+bet.id,1);const b=s.legs.find(l=>l.status==='lost');play(s.combo,b?b.pick:'יחס '+bet.odds)}seen=s.combo;
  }catch(e){$('upd').className='warn';$('upd').textContent=lastOk?'אין חיבור לנתונים מאז '+new Date(lastOk).toLocaleTimeString('he-IL')+', מנסה שוב':'אין חיבור לנתונים, מנסה שוב'}busy=false}
