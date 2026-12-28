@@ -63,7 +63,7 @@ footer{color:var(--dim);font-size:13px;padding:16px 0 calc(26px + env(safe-area-
  <footer><div id="upd">טוען נתונים</div>הסיכוי הוא הערכה גסה ולא תחזית. כלי אישי, לא קשור לגנדום או לווינר. 18+</footer>
 </div>
 <canvas id="show"></canvas>
-<script src="core.js?v=aa5f8921"></script><script src="show.js?v=39e3c31a"></script>
+<script src="core.js?v=42edc9e4"></script><script src="show.js?v=39e3c31a"></script>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ST={pending:['ממתין','#A498BA','#2B2040'],good:['בדרך הנכונה','#2BE38A','#1D4B39'],even:['צמוד','#CFA6FF','#4B3A78'],bad:['בסכנה','#FFB020','#574018'],won:['נכנס','#2BE38A','#2BE38A'],lost:['נפל','#FF5A66','#FF5A66'],void:['בוטל','#B9B0C9','#4A4258']},
@@ -83,7 +83,7 @@ function draw(s){cur=s;
  $('ch').textContent=(s.chance*100).toFixed(s.chance>0&&s.chance<.1?1:0)+'%';$('arc').style.strokeDashoffset=351.9*(1-s.chance);
  const c=CO[s.combo];$('combo').textContent=c[0];$('combo').style.color=c[1];$('combo').style.background=c[2];
  $('dots').innerHTML=s.legs.map(l=>`<i style="background:${l.status==='pending'?'#ffffff33':ST[l.status][1]}"></i>`).join('');
- $('legs').innerHTML=s.legs.map((l,i)=>{const t=ST[l.status],live=['good','even','bad'].includes(l.status),g=l.g,col=x=>/^[0-9a-f]{6}$/i.test(x||'')?'#'+x:'#6D28D9',pic=(u,c)=>/^https:\/\/(a\.espncdn\.com|imagecache\.365scores\.com)\//.test(u||'')?`<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createElement('i'))">`:`<i style="background:${col(c)}"></i>`,time=l.status==='pending'?'מתחיל ב-'+l.start:l.when;
+ $('legs').innerHTML=s.legs.map((l,i)=>{const t=ST[l.status],live=['good','even','bad'].includes(l.status),g=l.g,col=x=>/^[0-9a-f]{6}$/i.test(x||'')?'#'+x:'#6D28D9',pic=(u,c)=>/^https:\/\/(a\.espncdn\.com|imagecache\.365scores\.com)\//.test(u||'')?`<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createElement('i'))">`:`<i style="background:${col(c)}"></i>`,time=l.status==='pending'?(/^\d/.test(l.start)?'מתחיל ב-':'מתחיל ')+l.start:l.when;
   const open=`<section class="leg ${live?'live':''}" style="--c:${t[1]};--b:${t[2]}">`,score=g&&g.state!=='pre'?g.hs+' : '+g.as:'-';
   if(view==='list')return open+`<div class="duo">${g?pic(g.homeLogo,g.homeColor)+pic(g.awayLogo,g.awayColor):''}</div><div><div class="pick">${esc(l.pick)}</div><small>${esc(time)}${l.note?' · '+esc(l.note):''}</small></div><div class="end"><strong>${score==='-'?l.odds.toFixed(2):score}</strong>${l.status==='pending'||live?dial(l,i):`<span>${t[0]}</span>`}</div></section>`;
   if(view==='big')return open+`<div class="r"><span class="st"><i></i>${t[0]}</span><span class="when">${esc(time)}</span></div>${g?`<div class="sc"><span class="t">${pic(g.homeLogo,g.homeColor)}${esc(g.showHome||g.home)}</span><strong>${score}</strong><span class="t">${pic(g.awayLogo,g.awayColor)}${esc(g.showAway||g.away)}</span></div>`:''}<div class="pick">${esc(l.pick)}</div>${hit(l,i)}</section>`;

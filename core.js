@@ -10,12 +10,20 @@ function goals(lh,la,ok){const f=l=>{const o=[Math.exp(-l)];for(let k=1;k<11;k++
 function marginNow(m,exp,left,mins){return[m+exp*left-(.09*Math.min(1,mins)+.38*left)*(m-exp*(1-left)),Math.max(.05,Math.sqrt(196*left+4*Math.min(1,mins/.5)))]}
 function underNow(v,K,rate,lead,left,mins,sd,shift,part=1){let[mu,s]=marginNow(lead,0,left,mins);const tie=clamp(1.4*(phi((mu+.5)/s)-phi((mu-.5)/s)),0,.5),late=clamp((6-mins)/4,0,1)*Math.min(1,mins/.5),gap=K-v-(rate-.86*part)*left-2.5*part*late/(1+Math.exp((Math.abs(lead)-10.4)/1.5))+shift*sd*left;s=Math.max(.05,Math.sqrt(sd*sd*left+5.3*part*late));return(1-tie)*phi(gap/s)+tie*phi((gap-22*part)/Math.hypot(s,7*part))}
 const mood=p=>p>=.6?'good':p<.4?'bad':'even';
+/* a total that counts only the first quarter or the first half (judge_part in tracker.py) */
+function judgePart(leg,g,r,p0){const n=leg.part==='q1'?1:2,word=n===1?'הרבע הראשון':'המחצית הראשונה',L=leg.line,over=leg.type.endsWith('_over'),full=12*n,el=Math.min(full,elapsed(g)),done=g.done||g.period>n||(g.period===n&&['STATUS_END_PERIOD','STATUS_HALFTIME'].includes(g.name)),ls=g.ls||[[],[]],sum=x=>x.slice(0,n).reduce((a,b)=>a+b,0);
+  let v;if(g.period<=n&&!g.done)v=g.hs+g.as;else if(Math.min(ls[0].length,ls[1].length)>=n)v=sum(ls[0])+sum(ls[1]);else return{...r,status:mood(p0),note:'מחכה לתוצאה של '+word,bar:0,chance:p0};
+  const bar=clamp(v/L,0,1);if(v>L)return{...r,status:over?'won':'lost',note:`${v} נקודות ב${word.slice(1)}, עבר את הקו`,bar,chance:+over};
+  if(done){const s=v===L?'void':over?'lost':'won';return{...r,status:s,note:`${word} נגמר${n===1?'':'ה'} על ${v}`,bar,chance:+(s!=='lost')}}
+  const left=(full-el)/full,sd=n===1?8.1:11.5,u=phi((L-v-L*left+sd*inv(over?1-p0:p0)*left)/(sd*Math.sqrt(Math.max(left,.003)))),ch=clamp(over?1-u:u,.01,.99);
+  return{...r,status:mood(ch),note:`${v} נקודות, ${over?'חסר עוד '+(Math.floor(L-v)+1):'מותר עוד '+Math.floor(L-v)}${el>=3?' · הקצב: '+Math.round(v/el*full):''}`,bar,chance:ch}}
 function judge(leg,g,pl){
   const p0=clamp(.875/(leg.odds||1.75),.02,.97);
   if(!g)return{status:'pending',note:'המשחק לא נמצא',when:'',bar:0,chance:p0};
   const r={when:when(g)};
   if(['STATUS_POSTPONED','STATUS_CANCELED','STATUS_CANCELLED'].includes(g.name))return{status:'void',note:'המשחק נדחה או בוטל, לבדוק בווינר',when:'בוטל',bar:0,chance:1};
   if(g.state==='pre')return{...r,status:'pending',note:'',bar:0,chance:p0};
+  if(leg.part)return judgePart(leg,g,r,p0);
   const T=leg.type,L=leg.line||0,done=g.done,soccer=g.sport==='soccer',full=g.full,el=elapsed(g),h=g.hs,a=g.as,rest=full+5*Math.max(0,g.period-4)-el,left=soccer||el<full?Math.max(0,full-el)/full:(rest>0?rest:h===a?5:0)/full,over=T.endsWith('_over'),side=leg.team==='home'||leg.team===g.home?1:-1,isP=T.startsWith('player_');
   let unit=soccer?'שערים':'נקודות',n='',s=null,bar=0,ch=.5,v=0;
   if(isP){const[x,played]=pl||[null,false];
@@ -31,6 +39,8 @@ function judge(leg,g,pl){
     if(!s){if(!soccer&&el>=full/16)n+=' · הקצב: '+Math.round(v/el*Math.max(full,el));
       if(soccer){const win=over?x=>x>L:x=>x<=L;let lo=.05,hi=8;for(let i=0;i<40;i++){const c=(lo+hi)/2;(goals(c,0,x=>win(x))<p0)===over?lo=c:hi=c}ch=goals((lo+hi)/2*left,0,x=>win(v+x))}
       else{const K=exact&&!over?L-.5:L;if(isP){const sd=(leg.stat||'points')==='points'?8:3,gap=over?v+K*left-K:K-v-K*left;ch=phi((gap+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}else{const one=T.startsWith('team_'),u=underNow(v,K,L,h-a,left,left*full,one?12.5:17.1,inv(over?1-p0:p0),one?.5:1);ch=over?1-u:u}}}
+  }else if(T==='goals_range'){
+    const{lo,hi}=leg;v=h+a;bar=v/Math.max(hi,1);n=v+' שערים';if(v>hi){s='lost';n+=', יותר מדי'}else if(done){s=v>=lo?'won':'lost';n='נגמר על '+v}else{n+=v<lo?', חסר עוד '+(lo-v):', עכשיו בטווח';ch=goals((leg.mean||2.7)*left,0,i=>lo<=v+i&&v+i<=hi)}
   }else{
     const m=(h-a)*side,draw=leg.team==='draw',d=m+L;let ok;
     if(T==='spread'){ok=(x,y)=>(x-y)*side+L>0;bar=L<0?clamp(m/Math.abs(L),0,1):+(d>0)}
@@ -49,7 +59,7 @@ function judge(leg,g,pl){
 }
 function combine(st){if(st.includes('lost'))return'lost';if(st.every(s=>s==='won'||s==='void'))return st.every(s=>s==='void')?'void':'won';return st.some(s=>['good','even','bad','won'].includes(s))?'live':'pending'}
 const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()};
-async function espnGames(dates){const o={};for(const d of dates)for(const e of(await get(ESPN+`scoreboard?dates=${d}&limit=50`)).events){const c=e.competitions[0],s=e.status,t={};c.competitors.forEach(x=>t[x.homeAway]=x);o[e.id]={home:t.home.team.abbreviation,away:t.away.team.abbreviation,homeColor:t.home.team.color,awayColor:t.away.team.color,homeLogo:t.home.team.logo,awayLogo:t.away.team.logo,hs:+(t.home.score||0),as:+(t.away.score||0),state:s.type.state,done:!!s.type.completed,name:s.type.name,period:s.period||0,clock:s.displayClock||'',sport:'basketball',full:48}}return o}
+async function espnGames(dates){const o={};for(const d of dates)for(const e of(await get(ESPN+`scoreboard?dates=${d}&limit=50`)).events){const c=e.competitions[0],s=e.status,t={};c.competitors.forEach(x=>t[x.homeAway]=x);o[e.id]={home:t.home.team.abbreviation,away:t.away.team.abbreviation,homeColor:t.home.team.color,awayColor:t.away.team.color,homeLogo:t.home.team.logo,awayLogo:t.away.team.logo,hs:+(t.home.score||0),as:+(t.away.score||0),state:s.type.state,done:!!s.type.completed,name:s.type.name,period:s.period||0,clock:s.displayClock||'',sport:'basketball',full:48,ls:['home','away'].map(k=>(t[k].linescores||[]).map(x=>+x.value||0))}}return o}
 async function espnPlayer(ev,name,stat){const col={points:'PTS',rebounds:'REB',assists:'AST',threes:'3PT'}[stat];for(const t of(await get(ESPN+'summary?event='+ev)).boxscore?.players||[])for(const g of t.statistics||[]){const i=g.names.indexOf(col),m=g.names.indexOf('MIN');for(const a of g.athletes)if(a.athlete.displayName===name){const s=a.stats||[];return a.didNotPlay||!s.length||['','0','--','0:00'].includes(s[m])?[0,false]:[parseInt(s[i]),true]}}return[null,false]}
 function norm365(d){const H=d.homeCompetitor,A=d.awayCompetitor,soccer=d.sportId===1,txt=d.statusText||'';let st={2:'pre',3:'in',4:'post'}[d.statusGroup]||'pre',hs=Math.max(0,H.score||0),as=Math.max(0,A.score||0),name='X',period=0,clock=d.gameTimeDisplay||'',done=st==='post',el=null;
   if(['נדחה','בוטל','הופסק','ננטש'].some(w=>txt.includes(w)))name='STATUS_POSTPONED';else if(txt.includes('מחצית'))name='STATUS_HALFTIME';
