@@ -18,7 +18,7 @@ function judgePart(leg,g,r,p0){const n=leg.part==='q1'?1:2,word=n===1?'הרבע 
   const left=(full-el)/full,sd=n===1?8.1:11.5,u=phi((L-v-L*left+sd*inv(over?1-p0:p0)*left)/(sd*Math.sqrt(Math.max(left,.003)))),ch=clamp(over?1-u:u,.01,.99);
   return{...r,status:mood(ch),note:`${v} נקודות, ${over?'חסר עוד '+(Math.floor(L-v)+1):'מותר עוד '+Math.floor(L-v)}${el>=3?' · הקצב: '+Math.round(v/el*full):''}`,bar,chance:ch}}
 function judge(leg,g,pl){
-  const p0=clamp(.875/(leg.odds||1.75),.02,.97);
+  const p0=clamp(leg.p||.875/(leg.odds||1.75),.02,.97);
   if(!g)return{status:'pending',note:'המשחק לא נמצא',when:'',bar:0,chance:p0};
   const r={when:when(g)};
   if(['STATUS_POSTPONED','STATUS_CANCELED','STATUS_CANCELLED'].includes(g.name))return{status:'void',note:'המשחק נדחה או בוטל, לבדוק בווינר',when:'בוטל',bar:0,chance:1};
@@ -41,6 +41,11 @@ function judge(leg,g,pl){
       else{const K=exact&&!over?L-.5:L;if(isP){const sd=(leg.stat||'points')==='points'?8:3,gap=over?v+K*left-K:K-v-K*left;ch=phi((gap+sd*inv(p0)*left)/(sd*Math.sqrt(Math.max(left,.003))))}else{const one=T.startsWith('team_'),u=underNow(v,K,L,h-a,left,left*full,one?12.5:17.1,inv(over?1-p0:p0),one?.5:1);ch=over?1-u:u}}}
   }else if(T==='goals_range'){
     const{lo,hi}=leg;v=h+a;bar=v/Math.max(hi,1);n=v+' שערים';if(v>hi){s='lost';n+=', יותר מדי'}else if(done){s=v>=lo?'won':'lost';n='נגמר על '+v}else{n+=v<lo?', חסר עוד '+(lo-v):', עכשיו בטווח';ch=goals((leg.mean||2.7)*left,0,i=>lo<=v+i&&v+i<=hi)}
+  }else if(T==='half_more'){
+    const two=leg.half===2,now=h+a,ht=g.ht??null,q=leg.mean||2.7;if(ht===null&&(done||el>45))return{...r,status:mood(p0),note:'מחכה לתוצאת המחצית',bar:0,chance:p0};
+    const x=ht===null?now:ht,y=ht===null?0:now-ht,ok=(i,j)=>two?j>i:i>j;n=`מחצית ראשונה ${x} · שנייה ${y}`;bar=+ok(x,y);
+    if(done)s=ok(x,y)?'won':'lost';else if(two&&y>x)s='won';else if(!two&&ht!==null&&y>=x)s='lost';
+    else{let lo=.1,hi=.9,w;for(let i=0;i<40;i++){w=(lo+hi)/2;(goals(q*(1-w),q*w,ok)<p0)===two?lo=w:hi=w}ch=goals(ht!==null?0:q*(1-w)*Math.max(0,45-el)/45,q*w*(ht===null?1:Math.min(1,Math.max(0,90-el)/45)),(i,j)=>ok(x+i,y+j))}
   }else{
     const m=(h-a)*side,draw=leg.team==='draw',d=m+L;let ok;
     if(T==='spread'){ok=(x,y)=>(x-y)*side+L>0;bar=L<0?clamp(m/Math.abs(L),0,1):+(d>0)}
@@ -51,7 +56,7 @@ function judge(leg,g,pl){
     else if(draw||T==='double')n=h===a?'שוויון':`${h>a?g.home:g.away} מובילה ב-${Math.abs(h-a)}`;
     else{n=m>0?'יתרון '+m:m===0?'שוויון':'פיגור '+-m;if(T==='spread'&&d<0)n+=' · חסר '+Math.ceil(-d)}
     if(done)s=T==='spread'&&d===0?'void':ok(h,a)?'won':'lost';else if(T==='btts'&&h&&a)s=leg.yes!==false?'won':'lost';
-    else if(soccer){let w=.5;const q=2.7;if((['spread','winner'].includes(T)&&!draw)||(T==='double'&&leg.teams.length===2&&leg.teams.includes('draw'))){const up=T!=='double'?side===1:leg.teams.includes('home');let lo=.03,hi=.97;for(let i=0;i<40;i++){w=(lo+hi)/2;(goals(q*w,q*(1-w),ok)<p0)===up?lo=w:hi=w}}ch=goals(q*w*left,q*(1-w)*left,(i,j)=>ok(h+i,a+j))}
+    else if(soccer){let w=.5,q=2.7;if(draw){let lo=.3,hi=6;for(let i=0;i<40;i++){q=(lo+hi)/2;goals(q/2,q/2,ok)>p0?lo=q:hi=q}}if((['spread','winner'].includes(T)&&!draw)||(T==='double'&&leg.teams.length===2&&leg.teams.includes('draw'))){const up=T!=='double'?side===1:leg.teams.includes('home');let lo=.03,hi=.97;for(let i=0;i<40;i++){w=(lo+hi)/2;(goals(q*w,q*(1-w),ok)<p0)===up?lo=w:hi=w}}ch=goals(q*w*left,q*(1-w)*left,(i,j)=>ok(h+i,a+j))}
     else{const line=T==='spread'?L:0,[mu,sd]=marginNow(m,14.1*inv(p0)-line,left,left*full);ch=phi((mu+line)/sd)}
   }
   if(!s){ch=clamp(ch,.01,.99);s=mood(ch)}else ch={won:1,void:1,lost:0}[s];
@@ -62,10 +67,10 @@ const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Err
 async function espnGames(dates){const o={};for(const d of dates)for(const e of(await get(ESPN+`scoreboard?dates=${d}&limit=50`)).events){const c=e.competitions[0],s=e.status,t={};c.competitors.forEach(x=>t[x.homeAway]=x);o[e.id]={home:t.home.team.abbreviation,away:t.away.team.abbreviation,homeColor:t.home.team.color,awayColor:t.away.team.color,homeLogo:t.home.team.logo,awayLogo:t.away.team.logo,hs:+(t.home.score||0),as:+(t.away.score||0),state:s.type.state,done:!!s.type.completed,name:s.type.name,period:s.period||0,clock:s.displayClock||'',sport:'basketball',full:48,ls:['home','away'].map(k=>(t[k].linescores||[]).map(x=>+x.value||0))}}return o}
 async function espnPlayer(ev,name,stat){const col={points:'PTS',rebounds:'REB',assists:'AST',threes:'3PT'}[stat];for(const t of(await get(ESPN+'summary?event='+ev)).boxscore?.players||[])for(const g of t.statistics||[]){const i=g.names.indexOf(col),m=g.names.indexOf('MIN');for(const a of g.athletes)if(a.athlete.displayName===name){const s=a.stats||[];return a.didNotPlay||!s.length||['','0','--','0:00'].includes(s[m])?[0,false]:[parseInt(s[i]),true]}}return[null,false]}
 function norm365(d){const H=d.homeCompetitor,A=d.awayCompetitor,soccer=d.sportId===1,txt=d.statusText||'';let st={2:'pre',3:'in',4:'post'}[d.statusGroup]||'pre',hs=Math.max(0,H.score||0),as=Math.max(0,A.score||0),name='X',period=0,clock=d.gameTimeDisplay||'',done=st==='post',el=null;
-  if(['נדחה','בוטל','הופסק','ננטש'].some(w=>txt.includes(w)))name='STATUS_POSTPONED';else if(txt.includes('מחצית'))name='STATUS_HALFTIME';
-  if(soccer){for(const s of d.stages||[])if(s.id===9&&s.isEnded&&s.homeCompetitorScore>=0){hs=s.homeCompetitorScore;as=s.awayCompetitorScore;done=true;st='post'}el=name==='STATUS_HALFTIME'?45:clamp(+d.gameTime||0,0,90)}
+  if(['נדחה','בוטל','הופסק','ננטש'].some(w=>txt.includes(w)))name='STATUS_POSTPONED';else if(/^\s*(ב?מחצית|הפסקה)\s*$/.test(txt))name='STATUS_HALFTIME';let ht=null;
+  if(soccer){for(const s of d.stages||[])if(s.id===7&&s.isEnded&&s.homeCompetitorScore>=0)ht=s.homeCompetitorScore+s.awayCompetitorScore;for(const s of d.stages||[])if(s.id===9&&s.isEnded&&s.homeCompetitorScore>=0){hs=s.homeCompetitorScore;as=s.awayCompetitorScore;done=true;st='post'}el=name==='STATUS_HALFTIME'?45:clamp(+d.gameTime||0,0,90)}
   else{const m=txt.match(/רבע (\d)/);period=m?+m[1]:name==='STATUS_HALFTIME'?2:txt.includes('הארכ')?5:0;if(name==='STATUS_HALFTIME')clock='0:00'}
-  const lg=x=>`https://imagecache.365scores.com/image/upload/f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v${x.imageVersion||1}/Competitors/${x.id}`;return{home:H.name,away:A.name,homeLogo:lg(H),awayLogo:lg(A),homeColor:(H.color||'').replace('#',''),awayColor:(A.color||'').replace('#',''),hs,as,state:st,done,name,period,clock,sport:soccer?'soccer':'basketball',full:soccer?90:40,el,label:txt}}
+  const lg=x=>`https://imagecache.365scores.com/image/upload/f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v${x.imageVersion||1}/Competitors/${x.id}`;return{home:H.name,away:A.name,homeLogo:lg(H),awayLogo:lg(A),homeColor:(H.color||'').replace('#',''),awayColor:(A.color||'').replace('#',''),hs,as,state:st,done,name,period,clock,sport:soccer?'soccer':'basketball',ht,full:soccer?90:40,el,label:txt}}
 function player365(d,name,stat){const want={points:'נקודות',rebounds:'ריבאונדים',assists:'אסיסטים',threes:'שלשות'}[stat],names={};(d.members||[]).forEach(m=>names[m.id]=m.name);for(const s of['homeCompetitor','awayCompetitor'])for(const m of d[s].lineups?.members||[])if(names[m.id]===name){const v={};(m.stats||[]).forEach(x=>v[x.name]=String(x.value));return['0','00:00','0:00','',undefined].includes(v['דקות'])?[0,false]:[parseInt(v[want]||0),true]}return[null,false]}
 async function check(bet){const dates=[...new Set(bet.legs.filter(l=>l.src!=='365').map(l=>l.date))].sort(),G=await espnGames(dates),R={};
   const legs=await Promise.all(bet.legs.map(async l=>{const isP=l.type.startsWith('player_'),stat=l.stat||'points';let g,pl=null;
